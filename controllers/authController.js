@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const Admin = require('../models/Admin');
 
@@ -17,17 +18,45 @@ const generateToken = (id) => {
 // -------------------------------------------------------
 // @desc    Register a new admin
 // @route   POST /api/admin/register
-// @access  Public (should be locked down in production
-//          after first admin is created)
+// @access  Public (requires the server-side registration code)
 // -------------------------------------------------------
 const register = async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password, registrationCode } = req.body;
+
+  const expectedCode = process.env.ADMIN_REGISTRATION_CODE;
+  if (!expectedCode) {
+    return res.status(503).json({
+      success: false,
+      message: 'Admin registration is not configured.',
+    });
+  }
+
+  const providedCodeBuffer = Buffer.from(
+    typeof registrationCode === 'string' ? registrationCode : ''
+  );
+  const expectedCodeBuffer = Buffer.from(expectedCode);
+  if (
+    providedCodeBuffer.length !== expectedCodeBuffer.length ||
+    !crypto.timingSafeEqual(providedCodeBuffer, expectedCodeBuffer)
+  ) {
+    return res.status(403).json({
+      success: false,
+      message: 'Invalid admin registration code.',
+    });
+  }
 
   // Basic validation
   if (!email || !password) {
     return res.status(400).json({
       success: false,
       message: 'Email and password are required.',
+    });
+  }
+
+  if (password.length < 8) {
+    return res.status(400).json({
+      success: false,
+      message: 'Password must be at least 8 characters long.',
     });
   }
 

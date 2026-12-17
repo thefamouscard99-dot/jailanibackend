@@ -38,19 +38,30 @@ const app = express();
 // ================================================================
 // CORS
 // ================================================================
-const allowedOrigins = [
+const configuredClientOrigins = [process.env.CLIENT_ORIGIN, process.env.CLIENT_ORIGINS]
+  .filter(Boolean)
+  .flatMap((origins) =>
+    origins
+      .split(',')
+      .map((origin) => origin.trim().replace(/\/+$/, ''))
+      .filter(Boolean)
+  );
+
+const allowedOrigins = new Set([
   'https://jailanicards.com',
   'https://www.jailanicards.com',
-  process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  'https://jailanicards.thefamouscard99.workers.dev',
+  ...configuredClientOrigins,
+  'http://localhost:5173',
   'http://localhost:5000', // Template iframe (same server)
   'http://localhost:3000',
-];
+]);
 
 app.use(
   cors({
     origin: (origin, callback) => {
       // Allow requests with no origin (Postman, curl, mobile apps)
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || allowedOrigins.has(origin)) {
         callback(null, true);
       } else {
         callback(new Error(`CORS: Origin "${origin}" not allowed.`));

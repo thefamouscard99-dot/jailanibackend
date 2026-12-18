@@ -461,6 +461,27 @@ const updateProduct = async (req, res) => {
   }
   if (isActive !== undefined) product.isActive = (isActive === 'true' || isActive === true);
 
+  if (req.body.imageRotation !== undefined) {
+    const imageRotation = Number(req.body.imageRotation);
+    if (!Number.isInteger(imageRotation) || imageRotation < 0 || imageRotation > 360) {
+      return res.status(400).json({
+        success: false,
+        message: 'Image rotation must be a whole number between 0 and 360.',
+      });
+    }
+    product.imageRotation = imageRotation;
+  }
+
+  if (req.body.imageBackgroundColor !== undefined) {
+    if (!/^#[0-9a-fA-F]{6}$/.test(req.body.imageBackgroundColor)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Image background color must be a valid 6-digit hex color.',
+      });
+    }
+    product.imageBackgroundColor = req.body.imageBackgroundColor;
+  }
+
   // Handle media updates
   if (req.body.mediaUrls) {
     // Use the provided mediaUrls array (for removing specific media)

@@ -24,6 +24,17 @@ const productSchema = new mongoose.Schema(
         message: 'At least one media URL is required',
       },
     },
+    imageRotation: {
+      type: Number,
+      min: 0,
+      max: 360,
+      default: 0,
+    },
+    imageBackgroundColor: {
+      type: String,
+      match: /^#[0-9a-fA-F]{6}$/,
+      default: '#f1f5f9',
+    },
     // Optional: Cloudinary public_ids for deletion support
     mediaPublicIds: {
       type: [String],

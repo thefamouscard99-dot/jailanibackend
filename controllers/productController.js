@@ -461,27 +461,6 @@ const updateProduct = async (req, res) => {
   }
   if (isActive !== undefined) product.isActive = (isActive === 'true' || isActive === true);
 
-  if (req.body.imageRotation !== undefined) {
-    const imageRotation = Number(req.body.imageRotation);
-    if (!Number.isInteger(imageRotation) || imageRotation < 0 || imageRotation > 360) {
-      return res.status(400).json({
-        success: false,
-        message: 'Image rotation must be a whole number between 0 and 360.',
-      });
-    }
-    product.imageRotation = imageRotation;
-  }
-
-  if (req.body.imageBackgroundColor !== undefined) {
-    if (!/^#[0-9a-fA-F]{6}$/.test(req.body.imageBackgroundColor)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Image background color must be a valid 6-digit hex color.',
-      });
-    }
-    product.imageBackgroundColor = req.body.imageBackgroundColor;
-  }
-
   // Handle media updates
   if (req.body.mediaUrls) {
     // Use the provided mediaUrls array (for removing specific media)
@@ -514,6 +493,53 @@ const updateProduct = async (req, res) => {
 
     // Append new media to existing
     product.mediaUrls = [...product.mediaUrls, ...newMediaUrls];
+  }
+
+  if (req.body.mediaAppearances !== undefined) {
+    let mediaAppearances;
+    try {
+      mediaAppearances = typeof req.body.mediaAppearances === 'string'
+        ? JSON.parse(req.body.mediaAppearances)
+        : req.body.mediaAppearances;
+    } catch (err) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid media appearance settings.',
+      });
+    }
+
+    if (!Array.isArray(mediaAppearances)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Media appearance settings must be an array.',
+      });
+    }
+
+    const seenMediaUrls = new Set();
+    for (const appearance of mediaAppearances) {
+      if (
+        !appearance ||
+        typeof appearance.mediaUrl !== 'string' ||
+        !product.mediaUrls.includes(appearance.mediaUrl) ||
+        seenMediaUrls.has(appearance.mediaUrl) ||
+        !Number.isInteger(appearance.rotation) ||
+        appearance.rotation < 0 ||
+        appearance.rotation > 360 ||
+        !/^#[0-9a-fA-F]{6}$/.test(appearance.backgroundColor)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: 'Each media appearance must contain a valid image, rotation, and background color.',
+        });
+      }
+      seenMediaUrls.add(appearance.mediaUrl);
+    }
+
+    product.mediaAppearances = mediaAppearances;
+  } else {
+    product.mediaAppearances = product.mediaAppearances.filter(
+      (appearance) => product.mediaUrls.includes(appearance.mediaUrl)
+    );
   }
 
   // Validate that we have at least one media URL

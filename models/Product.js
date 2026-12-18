@@ -35,6 +35,23 @@ const productSchema = new mongoose.Schema(
       match: /^#[0-9a-fA-F]{6}$/,
       default: '#f1f5f9',
     },
+    mediaAppearances: [{
+      mediaUrl: {
+        type: String,
+        required: true,
+      },
+      rotation: {
+        type: Number,
+        min: 0,
+        max: 360,
+        default: 0,
+      },
+      backgroundColor: {
+        type: String,
+        match: /^#[0-9a-fA-F]{6}$/,
+        default: '#f1f5f9',
+      },
+    }],
     // Optional: Cloudinary public_ids for deletion support
     mediaPublicIds: {
       type: [String],
